@@ -9,7 +9,13 @@
           "title": "Junior Systems & Network Administrator (Part-time)",
           "start": "Oct 2026",
           "description": [
-            "Working with Active Directory and OpenVPN."
+            "Create accounts for new employees, remove accounts of leavers, and reset passwords in Active Directory.",
+            "Manage Active Directory groups, Group Policy (GPO) and shared folders on Windows Server.",
+            "Maintain other virtual machines (VMs) and the software installed on them.",
+            "Automated backups of company and client data with a task scheduler on a Windows Server VM.",
+            "Set up a pfSense firewall and OpenVPN server in production at a client's factory, for up to 15 employees.",
+            "Connected the client's headquarters and factory for HR with OpenVPN, after slow internet ruled out a first tunnel.",
+            "Offered the position after my summer internship at the company."
           ]
         },
         {
@@ -17,7 +23,13 @@
           "start": "Jun 2026",
           "end": "Sep 2026",
           "description": [
-            "Worked on network infrastructure projects and studied for Kaspersky certifications."
+            "Switched firewall and DHCP from a small hardware firewall to a pfSense server; moved and labeled RJ45 cables.",
+            "Set up OpenVPN remote access so employees can reach locally hosted software from outside the company network.",
+            "Provided day-to-day help desk support to 17 employees, and IT support at a major event.",
+            "Brought the company website online: hosted it on an Ubuntu VM with Webmin and set up its DNS in BIND9.",
+            "Mapped fiber wiring and reviewed a network audit on site.",
+            "Built an Odoo development environment for other interns.",
+            "Studied for Kaspersky certifications."
           ]
         }
       ]
@@ -32,8 +44,9 @@
           "start": "Jan 2026",
           "end": "May 2026",
           "description": [
-            "Executed the migration of faculty computing systems by configuring and deploying secure Linux-based environments (Ubuntu).",
-            "Collaborated with senior engineers using system administration tools such as Sophos, Webmin, phpMyAdmin, and PostgreSQL for server and database management."
+            "Migrated faculty staff computers from Windows to Ubuntu, as part of the university's switch to Linux.",
+            "Collaborated with senior engineers using system administration tools such as Webmin, phpMyAdmin, and PostgreSQL for server and database management.",
+            "Attended on-site Proxmox virtualization training with the university's IT staff."
           ]
         },
         {
