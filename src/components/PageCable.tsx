@@ -24,7 +24,7 @@ import { useEffect, useRef, useState } from "react";
 type Geometry = {
   /** The whole cable. */
   d: string;
-  /** Only the headline part; its length is where scrolling takes over. */
+  /** Only the headline part; where it ends, scrolling takes over. */
   headD: string;
   /** Pixels per headline unit. */
   k: number;
@@ -36,12 +36,64 @@ const PLUG_LENGTH = 36 * PLUG_SCALE; // units, from the boot to the front of the
 const PLUG_DEPTH = 12 * PLUG_SCALE; // how far the plug sits inside the contact block
 const INTRO_DELAY = 900; // ms, lets the headline words rise first
 const INTRO_MS = 1100;
-const SAMPLE_STEP = 8; // px of cable between height samples
+const CURVE_STEPS = 64; // straight pieces each curve is cut into when measured
 const UNPLUG_SLACK = 24; // px the plug must pull back before it counts as out
 const TAPE_SLOPE = Math.tan((2 * Math.PI) / 180); // the skills tape is rotated -2deg
 
 const r = (n: number) => Math.round(n * 10) / 10;
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+type Point = { x: number; y: number };
+/** Points along a path, with the length of cable up to each one. */
+type Track = { points: Point[]; lengths: number[]; total: number };
+
+/**
+ * Cuts a path into short straight pieces. The browser's own getPointAtLength
+ * walks the whole path on every call, which held up the page while it loaded.
+ * Only reads what measure() writes: one "M" point, then "C" curves.
+ */
+function trace(d: string): Track {
+  const n = (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  const points: Point[] = [{ x: n[0], y: n[1] }];
+  const lengths = [0];
+  let total = 0;
+  for (let i = 2; i + 5 < n.length; i += 6) {
+    const from = points[points.length - 1];
+    for (let step = 1; step <= CURVE_STEPS; step++) {
+      const t = step / CURVE_STEPS;
+      const u = 1 - t;
+      const on = (a: number, b: number, c: number, e: number) =>
+        u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * e;
+      const last = points[points.length - 1];
+      const next = { x: on(from.x, n[i], n[i + 2], n[i + 4]), y: on(from.y, n[i + 1], n[i + 3], n[i + 5]) };
+      total += Math.hypot(next.x - last.x, next.y - last.y);
+      points.push(next);
+      lengths.push(total);
+    }
+  }
+  return { points, lengths, total };
+}
+
+/** Index of the first value that is not below the target (values go up). */
+function firstAtLeast(values: number[], target: number): number {
+  let lo = 0;
+  let hi = values.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (values[mid] < target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function pointAt({ points, lengths }: Track, length: number): Point {
+  const i = firstAtLeast(lengths, length);
+  if (i === 0) return points[0];
+  const a = points[i - 1];
+  const b = points[i];
+  const t = clamp((length - lengths[i - 1]) / (lengths[i] - lengths[i - 1] || 1), 0, 1);
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+}
 
 /** Right edge of the text and buttons inside an element (not of its boxes). */
 function inkRight(el: HTMLElement): number {
@@ -156,7 +208,6 @@ function measure(root: HTMLElement): Geometry | null {
 export default function PageCable() {
   const svg = useRef<SVGSVGElement>(null);
   const line = useRef<SVGPathElement>(null);
-  const head = useRef<SVGPathElement>(null);
   const plug = useRef<SVGGElement>(null);
   const [geo, setGeo] = useState<Geometry | null>(null);
 
@@ -195,33 +246,31 @@ export default function PageCable() {
   // Follow the scroll.
   useEffect(() => {
     const path = line.current;
-    const headPath = head.current;
     const plugEl = plug.current;
-    if (!geo || !path || !headPath || !plugEl) return;
+    if (!geo || !path || !plugEl) return;
 
-    const total = path.getTotalLength();
-    const start = Math.min(headPath.getTotalLength(), total);
+    const track = trace(geo.d);
+    const { total } = track;
+    // The cable starts with the headline part, so its points come first.
+    const headEnd = trace(geo.headD).points.length - 1;
 
-    // Lowest point reached so far, sampled along the cable from the end of
-    // the headline part, so a page height can be turned into a length.
+    // Lowest point reached so far, along the cable from the end of the
+    // headline part, so a page height can be turned into a length.
     const heights: number[] = [];
     let lowest = -Infinity;
-    for (let l = start; ; l += SAMPLE_STEP) {
-      lowest = Math.max(lowest, path.getPointAtLength(Math.min(l, total)).y);
+    for (const point of track.points.slice(headEnd)) {
+      lowest = Math.max(lowest, point.y);
       heights.push(lowest);
-      if (l >= total) break;
     }
     const top = heights[0];
     const bottom = heights[heights.length - 1];
     const lengthAtHeight = (y: number) => {
-      let lo = 0;
-      let hi = heights.length - 1;
-      while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        if (heights[mid] < y) lo = mid + 1;
-        else hi = mid;
-      }
-      return Math.min(total, start + lo * SAMPLE_STEP);
+      const i = firstAtLeast(heights, y);
+      if (i === 0) return track.lengths[headEnd];
+      // Between two points, so the plug glides instead of stepping.
+      const t = clamp((y - heights[i - 1]) / (heights[i] - heights[i - 1] || 1), 0, 1);
+      const from = track.lengths[headEnd + i - 1];
+      return from + (track.lengths[headEnd + i] - from) * t;
     };
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -240,9 +289,9 @@ export default function PageCable() {
       path.style.opacity = visible;
       plugEl.style.opacity = visible;
       path.style.strokeDasharray = `${l} ${total + 1}`;
-      const tip = path.getPointAtLength(l);
-      const from = path.getPointAtLength(Math.max(0, l - 2));
-      const to = l < 2 ? path.getPointAtLength(2) : tip;
+      const tip = pointAt(track, l);
+      const from = pointAt(track, Math.max(0, l - 2));
+      const to = l < 2 ? pointAt(track, 2) : tip;
       const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
       plugEl.setAttribute(
         "transform",
@@ -304,7 +353,6 @@ export default function PageCable() {
     >
       {geo && (
         <>
-          <path ref={head} d={geo.headD} fill="none" stroke="none" />
           <path
             ref={line}
             d={geo.d}
