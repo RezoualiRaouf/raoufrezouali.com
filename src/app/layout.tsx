@@ -39,6 +39,9 @@ export const metadata: Metadata = {
     locale: "en_US",
   },
   twitter: { card: "summary_large_image" },
+  // Proves to Google Search Console who owns the site. It has to stay: without
+  // it, Search Console stops showing the site's search data.
+  verification: { google: "ENDj3pzV9u1G4VRH7G9Es4m5qdWHO7A_0JkItu_jY7g" },
   // All drawn by scripts/build-icons.mjs (npm run icons).
   icons: {
     icon: [
