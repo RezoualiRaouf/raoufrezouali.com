@@ -19,10 +19,10 @@ import {
   skillsSchema,
   socialSchema,
 } from "@/lib/schemas";
-import { SITE_NAME, personJsonLd } from "@/lib/site";
+import { SITE_NAME, homeJsonLd } from "@/lib/site";
 import { ArrowUpRight, Github, Linkedin, Mail, MapPin } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 
 import careerData from "@/data/career.json";
 import educationData from "@/data/education.json";
@@ -94,7 +94,7 @@ export default function Home() {
     <article className="relative flex flex-col">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd()) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd()) }}
       />
 
       {/* One RJ45 cable from the headline down to the contact block. Its plug
@@ -126,25 +126,27 @@ export default function Home() {
             </p>
 
             <h1 data-cable="start" className="display relative mt-4 text-[clamp(3.75rem,10.5vw,8.25rem)]">
-              {lines.map((line, i) =>
-                i === lines.length - 1 ? (
-                  <span
-                    key={line}
-                    className="relative inline-block pr-[0.06em] font-serif font-normal italic tracking-normal"
-                  >
-                    <RevealText as="span" trigger="load" text={line} delay={120 + i * 140} />
-                  </span>
-                ) : (
-                  <RevealText
-                    key={line}
-                    as="span"
-                    trigger="load"
-                    text={line}
-                    delay={120 + i * 140}
-                    className="block"
-                  />
-                ),
-              )}
+              {/* Each line sits on its own row, so the space between lines never
+                  shows. It keeps the words apart for search engines and screen
+                  readers, which would otherwise read "keepsystemsrunning". */}
+              {lines.map((line, i) => (
+                <Fragment key={line}>
+                  {i > 0 && " "}
+                  {i === lines.length - 1 ? (
+                    <span className="relative inline-block pr-[0.06em] font-serif font-normal italic tracking-normal">
+                      <RevealText as="span" trigger="load" text={line} delay={120 + i * 140} />
+                    </span>
+                  ) : (
+                    <RevealText
+                      as="span"
+                      trigger="load"
+                      text={line}
+                      delay={120 + i * 140}
+                      className="block"
+                    />
+                  )}
+                </Fragment>
+              ))}
             </h1>
 
             <p className="mt-6 max-w-sm leading-relaxed text-white motion-safe:animate-fade-up motion-safe:[animation-delay:600ms]">
@@ -302,7 +304,7 @@ export default function Home() {
         <div className="relative px-7 py-16 sm:px-14 sm:py-20">
           <p className="eyebrow text-white">Have a role or a project in mind?</p>
           <h2 className="display mt-6 text-[clamp(3.25rem,9vw,7rem)]">
-            <RevealText as="span" text="Let's work" className="block" />
+            <RevealText as="span" text="Let's work" className="block" />{" "}
             <span className="relative inline-block font-serif font-normal italic tracking-normal">
               <RevealText as="span" text="together." delay={140} />
               {/* Sized in em so it clears the "g" descender at every font size. */}

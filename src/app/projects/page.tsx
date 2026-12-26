@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Projects",
   description:
-    "Projects by Raouf Rezouali, from a multithreaded HTTP server in C to web apps.",
+    "Projects by Raouf Rezouali: a multithreaded HTTP/1.1 server in C, and Al-Moanes, a Quran recitation web app in Arabic and English.",
 };
 
 export default function ProjectPage() {
