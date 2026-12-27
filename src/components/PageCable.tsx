@@ -10,6 +10,7 @@ import Plug from "./Plug";
  * skills tape. From there it leads the eye through the page: past every section
  * title, through the dots of the job timeline and the toolkit, behind the photos
  * and the project previews, and into the side of the contact block at the bottom.
+ * On phones it changes sides behind the photos and above the last project.
  * Each dot lights up like the link light of a port when the plug gets there.
  *
  * The plug end follows the scroll: scrolling down pulls the cable further
@@ -24,6 +25,7 @@ import Plug from "./Plug";
  *   data-cable="stop"        a dot to run through, inside a section
  *   data-cable="around"      text to keep clear of on the way to the next dot
  *   data-cable="behind"      something to go behind, inside a section
+ *   data-cable="row"         a project, with a rule above it to cross along
  *   data-cable="end"         the block to plug into
  * The headline part is drawn in em units of the h1 (1 unit = 0.01em), measured
  * from the headline's own words, so it follows the headline at any font size.
@@ -306,17 +308,20 @@ function measure(root: HTMLElement): Geometry | null {
         cable.to(word + hug, mid, DOWN);
         cable.to(word + 4 * hug, line, RIGHT);
         break;
-      case "wrap":
-        cable.hang(right, gap - turn, sway);
-        cable.to(right - turn, gap, LEFT);
+      case "wrap": {
         // The first dot is under the start of the title: no room to go under it.
-        if (dots.length && dots[0].x < 3 * turn) {
-          cable.to(turn, over, LEFT);
-          cable.to(left, over + turn, DOWN);
+        const tight = dots.length > 0 && dots[0].x < 3 * turn;
+        // Coming down the left margin, the way over the title is already done.
+        if (cable.x() > 0) {
+          cable.hang(right, gap - turn, sway);
+          cable.to(right - turn, gap, LEFT);
+          cable.to(tight ? turn : hug, over, LEFT);
+          if (tight) cable.to(left, over + turn, DOWN);
+        }
+        if (tight) {
           follow();
           continue;
         }
-        cable.to(hug, over, LEFT);
         cable.to(-hug, mid, DOWN);
         cable.to(hug, line, RIGHT);
         if (dots.length) {
@@ -326,13 +331,18 @@ function measure(root: HTMLElement): Geometry | null {
           continue;
         }
         break;
+      }
       case "hook": {
         const side = Math.max(word + 2 * hug, cable.x());
+        // The narrow margins of a phone would make these corners tight, so
+        // there they are quarter circles, half as high as the title.
+        const round = line - mid;
+        const [bendTop, bend, corner] = besideText ? [over, 2 * hug, turn] : [mid, round, round];
         cable.to(cable.x(), gap - 40, DOWN);
-        cable.to(side, over, DOWN);
-        cable.to(side - 2 * hug, line, LEFT);
-        cable.to(dots[0].x + turn, line, LEFT);
-        cable.to(dots[0].x, line + turn, DOWN);
+        cable.to(side, bendTop, DOWN);
+        cable.to(side - bend, line, LEFT);
+        cable.to(dots[0].x + corner, line, LEFT);
+        cable.to(dots[0].x, line + corner, DOWN);
         follow();
         continue;
       }
@@ -344,7 +354,9 @@ function measure(root: HTMLElement): Geometry | null {
 
     // On along the rule. Photos and previews that stand beside the text are
     // dived behind from above; on phones they are below the text, so the cable
-    // reaches in behind them from the margin.
+    // reaches in behind them from the margin. Then it changes sides, to go on
+    // down the left margin: along the rule above the last project, or without
+    // a row of projects, right through behind the last photo.
     const behind = [...section.querySelectorAll('[data-cable="behind"]')].map(place);
     if (besideText && behind.length) {
       const x = behind[0].x + behind[0].width / 2;
@@ -358,25 +370,45 @@ function measure(root: HTMLElement): Geometry | null {
     } else {
       cable.to(right - turn, line, RIGHT);
       cable.to(right, line + turn, DOWN);
-      for (const item of behind) {
+      const rows = section.querySelectorAll('[data-cable="row"]');
+      // The rule is drawn over the cable, so the cable lies on top of it.
+      const rule = rows.length > 1 ? place(rows[rows.length - 1]).top - (CABLE_WIDTH * k) / 2 : Infinity;
+      behind.forEach((item, i) => {
+        if (item.top > rule) {
+          const round = Math.min(rule - cable.y(), 40);
+          cable.hang(right, rule - round, sway);
+          cable.to(right - round, rule, LEFT);
+          cable.to(left + round, rule, LEFT);
+          cable.to(left, rule + round, DOWN);
+          return;
+        }
+        const middle = item.top + item.height / 2;
         cable.hang(right, item.top, sway);
-        cable.to(item.right - item.width * 0.3, item.top + item.height / 2, DOWN);
-        cable.to(right, item.bottom, DOWN);
-      }
+        if (i < behind.length - 1) {
+          cable.to(item.right - item.width * 0.3, middle, DOWN);
+          cable.to(right, item.bottom, DOWN);
+        } else {
+          cable.to(item.x + item.width / 2, middle, LEFT);
+          cable.to(left, item.bottom, DOWN);
+        }
+      });
     }
   }
 
-  // Hook left into the side of the contact block, the plug pushed in.
-  // (PLUG_LENGTH and PLUG_DEPTH already include PLUG_SCALE.)
+  // Hook into the side of the contact block the cable comes down on, the plug
+  // pushed in. (PLUG_LENGTH and PLUG_DEPTH already include PLUG_SCALE.)
   const block = place(end);
-  const plugX = block.right + (PLUG_LENGTH - PLUG_DEPTH) * k;
+  const onLeft = cable.x() < 0;
+  const inward = onLeft ? RIGHT : LEFT;
+  const outside = (distance: number) => (onLeft ? block.left - distance : block.right + distance);
+  const plugOut = (PLUG_LENGTH - PLUG_DEPTH) * k;
   const plugY = block.top + clamp(block.height * 0.22, 48, 110);
-  const edge = box.width + margin - (CABLE_WIDTH * k) / 2; // of the window
-  cable.hang(right, block.top - 80, sway);
-  cable.to(Math.min(plugX + 40, edge - 3), plugY - 50, DOWN);
+  const room = margin - (CABLE_WIDTH * k) / 2 - 3; // to the edge of the window
+  cable.hang(onLeft ? left : right, block.top - 80, sway);
+  cable.to(outside(Math.min(plugOut + 40, room)), plugY - 50, DOWN);
   // The last bit is straight, so the plug sits level even after a tight bend.
-  cable.to(plugX + 3, plugY, LEFT);
-  cable.to(plugX, plugY, LEFT);
+  cable.to(outside(plugOut + 3), plugY, inward);
+  cable.to(outside(plugOut), plugY, inward);
 
   return { d: cable.path(), headD, k, stops };
 }

@@ -39,6 +39,7 @@ function ProjectRow({ project, Heading }: { project: Project; Heading: "h2" | "h
 
   return (
     <li
+      data-cable="row"
       onPointerEnter={() => setActive(true)}
       onPointerLeave={() => setActive(false)}
       onFocus={() => setActive(true)}

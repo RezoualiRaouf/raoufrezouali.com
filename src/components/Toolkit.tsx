@@ -28,12 +28,14 @@ export default function Toolkit({ groups }: { groups: Group[] }) {
             />
             {group.name}
           </dt>
-          <dd data-cable="around">
-            <ul className="flex flex-wrap gap-2">
+          {/* On phones the tools line up with the group name, which leaves the
+              cable a clear, straight way down through the dots. */}
+          <dd className="ml-[1.625rem] sm:ml-0">
+            <ul className="flex flex-wrap gap-x-1.5 gap-y-2 sm:gap-x-2">
               {group.items.map((item) => {
                 const [label, note] = splitNote(item);
                 return (
-                  <li key={item} className="rounded-full border px-3 py-1 text-sm text-foreground/85">
+                  <li key={item} className="rounded-full border px-2.5 py-1 text-sm text-foreground/85 sm:px-3">
                     {label}
                     {note && <span className="ml-1.5 text-muted-foreground">· {note}</span>}
                   </li>
