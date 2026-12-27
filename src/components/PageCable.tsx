@@ -10,7 +10,8 @@ import Plug from "./Plug";
  * skills tape. From there it leads the eye through the page: past every section
  * title, through the dots of the job timeline and the toolkit, behind the photos
  * and the project previews, and into the side of the contact block at the bottom.
- * On phones it changes sides behind the photos and above the last project.
+ * On phones it changes sides behind the photos, above the last project and
+ * behind its preview.
  * Each dot lights up like the link light of a port when the plug gets there.
  *
  * The plug end follows the scroll: scrolling down pulls the cable further
@@ -33,7 +34,7 @@ import Plug from "./Plug";
 
 /**
  * How the cable passes a section title:
- *   loop   once round the title, like a lasso
+ *   loop   under the title, round its start and back over it, like a lasso
  *   wrap   from the right margin over the title, round its start, back under it
  *   hook   down past the end of the title, back under it to the left
  *   under  down past the start of the title, under it to the right
@@ -216,6 +217,9 @@ function measure(root: HTMLElement): Geometry | null {
   const sway = clamp(lane - 12, 0, 18);
   const turn = clamp(lane * 1.5, 18, 48); // how wide it takes its corners
   const hug = clamp(lane * 0.9, 10, 30); // how far it stays from a title's ends
+  const narrow = hug < 30; // phones and tablets
+  /** Where the cable comes down beside the end of a title, to go round it. */
+  const beside = (title: HTMLElement) => inkRight(title) - box.left + (narrow ? 50 : 60);
 
   // From tablet width up the orbit sits beside the text. The cable then drops
   // down a lane halfway between the rightmost text (the headline words, the
@@ -256,7 +260,7 @@ function measure(root: HTMLElement): Geometry | null {
   // Along the middle of the tape, which sits on top and hides it, to come out
   // right above the first title.
   const titles = [...root.querySelectorAll<HTMLElement>("[data-cable-title]")];
-  const outX = titles.length ? inkRight(titles[0]) - box.left + 2 * hug : right;
+  const outX = titles.length ? beside(titles[0]) : right;
   const midX = (dropX + outX) / 2;
   cable.to(midX, tapeAt(midX), outX < dropX ? LEFT : RIGHT);
   cable.to(outX, tapeAt(outX) + tapeHalf, DOWN);
@@ -298,16 +302,35 @@ function measure(root: HTMLElement): Geometry | null {
     const gap = place(section).top; // halfway down the white space above
 
     switch (title.dataset.cableTitle as CableMove) {
-      case "loop":
-        cable.to(word + 2 * hug, over, DOWN);
-        cable.to(word - hug, line, LEFT);
-        cable.to(hug, line, LEFT);
-        cable.to(-hug, mid, UP);
-        cable.to(hug, over, RIGHT);
-        cable.to(word - hug, over, RIGHT);
-        cable.to(word + hug, mid, DOWN);
-        cable.to(word + 4 * hug, line, RIGHT);
+      case "loop": {
+        const side = beside(title);
+        const reach = 30; // how far into the title its round ends begin
+        const crest = top - 18;
+        const half = (crest + line) / 2;
+        const dip = narrow ? top - 30 : crest; // where it turns in under the title
+        // Out of the right margin it first crosses the white space above, with
+        // a little slope on wide screens.
+        if (cable.x() > box.width) {
+          const start = narrow ? gap : gap - 2 * sway;
+          cable.hang(right, start - turn, sway);
+          cable.to(right - turn, start, LEFT);
+          cable.to(side + dip - gap, gap, LEFT);
+        }
+        cable.to(side, dip, DOWN);
+        cable.to(word - reach, line, LEFT);
+        cable.to(reach, line, LEFT);
+        cable.to(Math.max(left, -reach), half, UP);
+        cable.to(reach, crest, RIGHT);
+        cable.to(word - reach, crest, RIGHT);
+        if (narrow) {
+          // No room for a second round end: one long curve, down through itself.
+          cable.to(Math.min(word + 3 * reach, right - turn), line, RIGHT);
+        } else {
+          cable.to(word + reach, half, DOWN);
+          cable.to(word + 4 * reach, line, RIGHT);
+        }
         break;
+      }
       case "wrap": {
         // The first dot is under the start of the title: no room to go under it.
         const tight = dots.length > 0 && dots[0].x < 3 * turn;
@@ -370,26 +393,34 @@ function measure(root: HTMLElement): Geometry | null {
     } else {
       cable.to(right - turn, line, RIGHT);
       cable.to(right, line + turn, DOWN);
+      // If the cable goes round the next title, it comes out from behind the
+      // last preview straight above the end of that title.
+      const next = titles[titles.indexOf(title) + 1];
+      const out = next?.dataset.cableTitle === "loop" ? beside(next) : left;
       const rows = section.querySelectorAll('[data-cable="row"]');
       // The rule is drawn over the cable, so the cable lies on top of it.
       const rule = rows.length > 1 ? place(rows[rows.length - 1]).top - (CABLE_WIDTH * k) / 2 : Infinity;
       behind.forEach((item, i) => {
+        const middle = item.top + item.height / 2;
         if (item.top > rule) {
           const round = Math.min(rule - cable.y(), 40);
           cable.hang(right, rule - round, sway);
           cable.to(right - round, rule, LEFT);
           cable.to(left + round, rule, LEFT);
           cable.to(left, rule + round, DOWN);
+          if (out === left) return;
+          cable.to(left, middle - turn, DOWN);
+          cable.to(left + turn, middle, RIGHT);
+          cable.to(out, item.bottom, DOWN);
           return;
         }
-        const middle = item.top + item.height / 2;
         cable.hang(right, item.top, sway);
         if (i < behind.length - 1) {
           cable.to(item.right - item.width * 0.3, middle, DOWN);
           cable.to(right, item.bottom, DOWN);
         } else {
           cable.to(item.x + item.width / 2, middle, LEFT);
-          cable.to(left, item.bottom, DOWN);
+          cable.to(out, item.bottom, DOWN);
         }
       });
     }

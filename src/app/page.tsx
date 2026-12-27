@@ -282,7 +282,7 @@ export default function Home() {
 
       {/* The whole section stays hidden until there is a post. */}
       {posts.length > 0 && (
-        <Section id="writing" title="Writing" cable="wrap">
+        <Section id="writing" title="Writing" cable="loop">
           <Reveal>
             <Posts posts={posts} />
           </Reveal>
