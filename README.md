@@ -38,15 +38,17 @@ the GPS position where they were taken.
 
 ## Generated files
 
-| Command          | Writes                             | From                 |
-| ---------------- | ---------------------------------- | -------------------- |
-| `npm run resume` | `public/resume.pdf`                | `resume/resume.html` |
-| `npm run icons`  | favicon and app icons in `public/` | `scripts/logo.mjs`   |
-| `npm run brand`  | GitHub images in `brand/`          | `scripts/logo.mjs`   |
+| Command                       | Writes                                    | From                           |
+| ----------------------------- | ----------------------------------------- | ------------------------------ |
+| `npm run resume`              | `public/resume.pdf`                       | `resume/resume.html`           |
+| `npm run icons`               | favicon and app icons in `public/`        | `scripts/logo.mjs`             |
+| `npm run brand`               | GitHub images in `brand/`                 | `scripts/logo.mjs`             |
+| `npm run http-server-preview` | the HTTP server's video in `public/video` | `scripts/http-server-preview/` |
 
-`resume` and `brand` use a local Chrome or Edge; set `CHROME_PATH` if it is not
-found. The link preview image is drawn at build time by
-`src/app/opengraph-image.tsx`.
+All but `icons` use a local Chrome or Edge; set `CHROME_PATH` if it is not
+found. `http-server-preview` also needs ffmpeg and Blender 4.5 or newer (set
+`BLENDER` to its path), and takes about 15 minutes. The link preview image is
+drawn at build time by `src/app/opengraph-image.tsx`.
 
 ## Credits
 
