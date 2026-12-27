@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useState } from "react";
 import { useTheme } from "next-themes";
-import mermaid from "mermaid";
 import { cn } from "@/lib/utils";
 
 type MermaidProps = {
@@ -23,18 +22,20 @@ export default function Mermaid({ chart, className }: MermaidProps) {
 
     let cancelled = false;
 
-    // Mermaid 12 switched its defaults to the ELK layout and the "neo" look;
-    // dagre + classic keeps diagrams looking as they did on Mermaid 10.
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: "loose",
-      theme: resolvedTheme === "dark" ? "dark" : "default",
-      layout: "dagre",
-      look: "classic",
-    });
-
-    mermaid
-      .render(id, chart)
+    // Loaded here, so that only posts with a diagram fetch the large library.
+    import("mermaid")
+      .then(({ default: mermaid }) => {
+        // Mermaid 12 switched its defaults to the ELK layout and the "neo" look;
+        // dagre + classic keeps diagrams looking as they did on Mermaid 10.
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: "loose",
+          theme: resolvedTheme === "dark" ? "dark" : "default",
+          layout: "dagre",
+          look: "classic",
+        });
+        return mermaid.render(id, chart);
+      })
       .then(({ svg }) => {
         if (!cancelled) {
           setSvg(svg);

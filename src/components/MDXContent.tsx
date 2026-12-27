@@ -1,9 +1,13 @@
+import { cn } from "@/lib/utils";
 import { MDXRemote, MDXRemoteProps } from "next-mdx-remote/rsc";
 import { JSX } from "react";
 import remarkGfm from "remark-gfm";
 import { highlight } from "sugar-high";
 import Counter from "./Counter";
 import Mermaid from "./Mermaid";
+import ClientGrid from "./posts/ClientGrid";
+import PacketTrace from "./posts/PacketTrace";
+import RequestBars from "./posts/RequestBars";
 import {
   Table as UITable,
   TableBody as UITableBody,
@@ -12,29 +16,51 @@ import {
   TableHeader as UITableHeader,
   TableRow as UITableRow,
 } from "./ui/table";
-import { cn } from "@/lib/utils";
 
-function Code({ children, ...props }: any) {
-  const className = props.className ?? "";
-
-  if (className.includes("language-mermaid")) {
-    return <Mermaid chart={String(children).trim()} />;
-  }
-
-  let codeHTML = highlight(String(children));
-  return <code dangerouslySetInnerHTML={{ __html: codeHTML }} {...props} />;
+/** `code` inside a sentence, or a whole block when it names its language. */
+function Code({ className = "", children, ...props }: JSX.IntrinsicElements["code"]) {
+  const language = className.replace("language-", "");
+  const code = String(children);
+  if (!language) return <code {...props}>{children}</code>;
+  if (language === "mermaid") return <Mermaid chart={code.trim()} />;
+  if (language === "console") return <Console text={code.trimEnd()} />;
+  return <code {...props} dangerouslySetInnerHTML={{ __html: highlight(code) }} />;
 }
 
-function Table(props: JSX.IntrinsicElements["table"]) {
-  const { className, ...rest } = props;
+/** Focusable, so that long lines can be scrolled with the keyboard. */
+function Pre(props: JSX.IntrinsicElements["pre"]) {
+  return <pre tabIndex={0} {...props} />;
+}
+
+/** A terminal: what was typed after "$ " stands out from what came back. */
+function Console({ text }: { text: string }) {
+  const lines = text.split("\n");
   return (
-    <div className="my-8">
+    <code>
+      {lines.map((line, i) => {
+        const prompt = line.startsWith("$ ");
+        // A command goes on in the next line after a backslash.
+        const typed = prompt || lines[i - 1]?.endsWith("\\");
+        return (
+          <span key={i} className={cn("block", !typed && "text-white/60")}>
+            {prompt && <span className="select-none text-highlight">$ </span>}
+            {prompt ? line.slice(2) : line}
+          </span>
+        );
+      })}
+    </code>
+  );
+}
+
+function Table({ className, ...props }: JSX.IntrinsicElements["table"]) {
+  return (
+    <div className="my-10">
       <UITable
         className={cn(
-          "w-full text-sm [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3",
+          "my-0 text-base tabular-nums [&_:is(td,th):first-child]:pl-0 [&_:is(td,th):last-child]:pr-0 [&_:is(td,th)]:px-3 [&_:is(td,th)]:py-3.5 [&_tr:hover]:bg-transparent",
           className,
         )}
-        {...rest}
+        {...props}
       />
     </div>
   );
@@ -46,8 +72,7 @@ function TableHeaderSection(props: JSX.IntrinsicElements["thead"]) {
     <UITableHeader
       {...rest}
       className={cn(
-        "bg-muted/70 text-foreground [&_tr]:border-b [&_tr]:border-border/60",
-        "[&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide",
+        "[&_th]:h-auto [&_th]:text-sm [&_th]:font-semibold [&_th]:text-foreground",
         className,
       )}
     />
@@ -56,6 +81,7 @@ function TableHeaderSection(props: JSX.IntrinsicElements["thead"]) {
 
 const components = {
   code: Code,
+  pre: Pre,
   Counter,
   table: Table,
   thead: TableHeaderSection,
@@ -63,6 +89,10 @@ const components = {
   th: UITableHead,
   td: UITableCell,
   tr: UITableRow,
+  // Figures drawn for one post.
+  ClientGrid,
+  PacketTrace,
+  RequestBars,
 };
 
 export default function MDXContent(

@@ -1,6 +1,6 @@
 "use client";
 
-import { PostSummary } from "@/lib/posts";
+import type { Post } from "@/lib/schemas";
 import { ArrowUpDown, Delete } from "lucide-react";
 import { useState } from "react";
 import Posts from "./Posts";
@@ -14,28 +14,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { Switch } from "./ui/switch";
 
 interface Props {
-  posts: PostSummary[];
+  posts: Post[];
 }
 
-type SortOption = "newest" | "oldest" | "title" | "views";
+type SortOption = "newest" | "oldest" | "title";
 
 export default function PostsWithSearch({ posts }: Props) {
   const [query, setQuery] = useState("");
-  const [showDrafts, setShowDrafts] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>("newest");
 
   const filtered = posts
     .filter((post) => {
-      // Filter out drafts if toggle is off
-      if (!showDrafts && post.draft) {
-        return false;
-      }
-
-      // Search filter
-      const haystack = [post.title, post.summary, ...(post.tags || [])]
+      const haystack = [post.title, post.summary, ...post.tags]
         .join(" ")
         .toLowerCase();
 
@@ -44,25 +36,17 @@ export default function PostsWithSearch({ posts }: Props) {
     .sort((a, b) => {
       switch (sortBy) {
         case "newest":
-          return (b.publishedAt || "0000-01-01").localeCompare(
-            a.publishedAt || "0000-01-01",
-          );
+          return b.publishedAt.localeCompare(a.publishedAt);
         case "oldest":
-          return (a.publishedAt || "0000-01-01").localeCompare(
-            b.publishedAt || "0000-01-01",
-          );
+          return a.publishedAt.localeCompare(b.publishedAt);
         case "title":
           return a.title.localeCompare(b.title);
-        case "views":
-          return (b.views ?? 0) - (a.views ?? 0);
         default:
           return 0;
       }
     });
 
   const resetFilter = () => setQuery("");
-
-  const draftCount = posts.filter((post) => post.draft).length;
 
   return (
     <div className="flex flex-col gap-12">
@@ -88,26 +72,7 @@ export default function PostsWithSearch({ posts }: Props) {
         </div>
 
         {/* Controls row */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Draft toggle */}
-          <div className="flex items-center space-x-2">
-            <Switch
-              id="show-drafts"
-              checked={showDrafts}
-              onCheckedChange={setShowDrafts}
-              disabled={draftCount === 0}
-            />
-            <Label
-              htmlFor="show-drafts"
-              className={`whitespace-nowrap text-sm ${
-                draftCount === 0 ? "text-muted-foreground" : "cursor-pointer"
-              }`}
-            >
-              Show drafts ({draftCount})
-            </Label>
-          </div>
-
-          {/* Sort control */}
+        <div className="flex flex-wrap items-center justify-end gap-4">
           <div className="flex items-center space-x-2">
             <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
             <Label className="text-sm text-muted-foreground">Sort:</Label>
@@ -122,14 +87,13 @@ export default function PostsWithSearch({ posts }: Props) {
                 <SelectItem value="newest">Newest</SelectItem>
                 <SelectItem value="oldest">Oldest</SelectItem>
                 <SelectItem value="title">A-Z</SelectItem>
-                <SelectItem value="views">Most views</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
       </div>
 
-      <Posts posts={filtered} />
+      <Posts posts={filtered} headingLevel="h2" />
     </div>
   );
 }

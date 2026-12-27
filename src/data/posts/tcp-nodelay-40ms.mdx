@@ -1,0 +1,109 @@
+I wrote a small web server in C to learn how HTTP works. With 3,000 connections it answered tens of thousands of requests a second, which sounds fast.
+
+Then I tried it with only 96 connections, and it got slower: 2,162 requests a second, and 44 ms for every answer. The test ran on the same PC as the server, so I couldn't blame the network. The processor had nothing to do either. It was less than 1% busy.
+
+One setting later, the same test gives 103,242.
+
+<RequestBars />
+
+When a computer does nothing and an answer still takes 44 ms, something is waiting. The numbers say so too: 96 connections that each wait 44 ms can get 96 ÷ 0.044 = 2,182 answers a second. That is almost exactly what I measured. The speed of my server was just the length of a wait.
+
+## The first answer is fast
+
+`curl` can ask for the same page four times over one connection and print how long each answer took, in seconds:
+
+```console
+$ U=http://127.0.0.1:4221/
+$ curl -s -w '%{stderr}%{time_total}\n' \
+    $U $U $U $U > /dev/null
+0.000307
+0.045419
+0.043893
+0.044032
+```
+
+The first answer takes 0.3 ms. Every one after it takes 44 or 45. That is why the problem stayed hidden: open the page once and it looks instant. And with thousands of connections, the waits overlap and the total still looks good.
+
+## Two polite rules
+
+The server sends each answer in two parts, first the header, then the page. This is what travels between the server and the client, from the second request on:
+
+<PacketTrace />
+
+The page is ready right behind the header, but it only leaves after 43.95 ms. Two rules of TCP meet here, and each one makes sense on its own:
+
+- **The sender** doesn't send a small packet while an earlier one is still unconfirmed. This keeps programs from flooding the network with tiny packets. It's called Nagle's algorithm.
+- **The receiver** doesn't confirm a packet right away. It waits a moment, about 40 ms on Linux, in case it has data to send back and can put the confirmation (the ACK) in the same packet. It's called delayed ACK.
+
+So the server holds the page until the client confirms the header, and the client holds the confirmation because it hopes for data to send with it. Each one waits for the other until the client's timer runs out.
+
+On a new connection, Linux confirms the first packets immediately. That is why the first answer was quick.
+
+## The fix
+
+```c
+int nodelay = 1;
+setsockopt(client_fd, IPPROTO_TCP,
+           TCP_NODELAY, &nodelay,
+           sizeof(nodelay));
+```
+
+`TCP_NODELAY` turns the sender's rule off for one connection, so the page leaves right behind the header. An answer now takes 0.08 ms. nginx does the same by default.
+
+Sending the header and the page together in one call, with `writev()`, would work too. The setting was the smaller change.
+
+## Does it matter on a real network?
+
+Yes, and most of all for small files. Inside one PC, a single packet can carry 64 KB, so my 12.6 KB page counted as one small packet. Between two machines, a packet carries about 1,500 bytes. So I measured again over a virtual cable with 1,500-byte packets and a round trip of 20 ms:
+
+| File                   | Before | After |
+| ---------------------- | -----: | ----: |
+| Style sheet, 640 bytes |  84 ms | **20 ms** |
+| Page, 12.6 KB          |  40 ms | **20 ms** |
+
+The page fills most of its packets, so only its last piece has to wait, for one more round trip. The style sheet waits for that round trip and for the whole delay on top. And a website is full of small files: style sheets, icons, answers from an API.
+
+## Then 3,000 clients came at once
+
+The test with 3,000 connections had a second problem. After 30 seconds, the server was serving only 1,571 of them. The rest were still waiting to get in, because of one number:
+
+```c
+int connection_backlog = 7;
+listen(server_fd, connection_backlog);
+```
+
+That is how many new connections may stand in line until the server accepts them. When 3,000 clients connect at the same moment, the line is full at once. Linux ignores the rest, and they have to try again later.
+
+<ClientGrid />
+
+With `SOMAXCONN`, the longest line the system allows (4,096 here), all 3,000 were in within the first second.
+
+You can check the length of the line on any Linux server. For a listening socket, it's the number under `Send-Q`:
+
+```console
+$ ss -ltn 'sport = :4221'
+State  Recv-Q Send-Q Local Address:Port Peer Address:Port
+LISTEN 0      7            0.0.0.0:4221      0.0.0.0:*
+```
+
+And `nstat -az TcpExtListenDrops` counts the attempts that found the line full. There were more than 20,000 in about nine seconds of my test.
+
+## Before and after
+
+This is `wrk` with 3,000 connections for 30 seconds, on the same PC, before and after both changes:
+
+| 3,000 connections         | Before |   After |
+| ------------------------- | -----: | ------: |
+| Requests a second         | 37,116 | **103,874** |
+| Clients served at the end |  1,571 | **3,000** |
+| Timeouts                  |    395 | **0** |
+
+All numbers in this post are from one PC with 16 threads and Linux in WSL2, so yours will differ.
+
+## What I take from it
+
+- **Slow but idle means waiting.** If answers are slow and the processor isn't busy, faster code won't help. Find out what it is waiting for.
+- **Test the second request too.** The first one on a connection can hide the problem.
+- **Look at the line.** `ss -ltn` shows how many clients each service can keep waiting.
+
+Both changes are in [one small commit on GitHub](https://github.com/RezoualiRaouf/http-server-in-c/commit/c12e3123c7426ac9563a354cc390c546054da301).

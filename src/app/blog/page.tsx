@@ -1,33 +1,24 @@
-import PostsSkeleton from "@/components/PostsSkeleton";
+import Posts from "@/components/Posts";
 import PostsWithSearch from "@/components/PostsWithSearch";
 import RevealText from "@/components/RevealText";
 import { getPosts } from "@/lib/posts";
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const hasPosts = (await getPosts()).some((post) => !post.draft);
+// From this many posts on, the page gets a search box and sorting.
+const SEARCH_FROM = 8;
+
+export function generateMetadata(): Metadata {
   return {
     title: "Blog",
     description: "Notes and write-ups by Raouf Rezouali.",
     // An empty blog page stays out of search results (it is already left out
     // of the menu and the sitemap).
-    ...(hasPosts ? {} : { robots: { index: false, follow: true } }),
+    ...(getPosts().length > 0 ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
-export const revalidate = 600;
-
-async function BlogPosts() {
-  const posts = await getPosts();
-  // Nothing written yet: say so instead of showing empty search controls.
-  if (posts.length === 0) {
-    return <p className="text-lg text-muted-foreground">No posts yet. Check back soon.</p>;
-  }
-  return <PostsWithSearch posts={posts} />;
-}
-
 export default function BlogPage() {
+  const posts = getPosts();
   return (
     <article className="flex flex-col gap-14 py-16 sm:py-24">
       <RevealText
@@ -38,9 +29,13 @@ export default function BlogPage() {
         className="display text-[clamp(3rem,8vw,6rem)]"
       />
 
-      <Suspense fallback={<PostsSkeleton rows={6} showControls />}>
-        <BlogPosts />
-      </Suspense>
+      {posts.length === 0 ? (
+        <p className="text-lg text-muted-foreground">No posts yet. Check back soon.</p>
+      ) : posts.length < SEARCH_FROM ? (
+        <Posts posts={posts} headingLevel="h2" />
+      ) : (
+        <PostsWithSearch posts={posts} />
+      )}
     </article>
   );
 }

@@ -3,6 +3,7 @@ import educationData from "@/data/education.json";
 import homeContent from "@/data/home.json";
 import skillsData from "@/data/skills.json";
 import socialsData from "@/data/socials.json";
+import type { Post } from "./schemas";
 
 export const SITE_URL = "https://raoufrezouali.com";
 export const SITE_NAME = "Raouf Rezouali";
@@ -47,6 +48,24 @@ function person() {
     sameAs: socialsData.socials
       .filter((social) => social.href.startsWith("https://"))
       .map((social) => social.href),
+  };
+}
+
+/** schema.org markup for a post: who wrote it, when, and what it is about. */
+export function postJsonLd(post: Post) {
+  const url = `${SITE_URL}/blog/${post.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.summary,
+    datePublished: post.publishedAt,
+    dateModified: post.updatedAt ?? post.publishedAt,
+    keywords: post.tags,
+    inLanguage: "en",
+    image: `${url}/opengraph-image`,
+    mainEntityOfPage: url,
+    author: person(),
   };
 }
 

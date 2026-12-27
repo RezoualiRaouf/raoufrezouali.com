@@ -42,6 +42,20 @@ export const careerSchema = z.object({ career: z.array(experience) });
 export const educationSchema = z.object({ education: z.array(experience) });
 export const socialSchema = z.object({ socials: z.array(iconLink) });
 
+const post = z.object({
+  // The address, /blog/<slug>. The text is in src/data/posts/<slug>.mdx.
+  slug: z.string(),
+  title: z.string(),
+  // Words of the title to set in the italic accent serif.
+  accent: z.array(z.string()).optional(),
+  summary: z.string(),
+  publishedAt: z.iso.date(),
+  updatedAt: z.iso.date().optional(),
+  tags: z.array(z.string()),
+});
+export const postsSchema = z.object({ posts: z.array(post) });
+export type Post = z.infer<typeof post>;
+
 export const skillsSchema = z.object({
   groups: z.array(z.object({ name: z.string(), items: z.array(z.string()) })),
   marquee: z.array(z.array(z.string())),

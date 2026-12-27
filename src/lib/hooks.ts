@@ -30,6 +30,33 @@ export function useInView(ref: RefObject<Element | null>, margin = "120px"): boo
   return inView;
 }
 
+/**
+ * For content that moves the first time it scrolls into view: "hidden" until
+ * then, "shown" from then on. Content already on screen at load, and everything
+ * without JavaScript or with reduced motion, stays "static".
+ */
+export function useEntrance(ref: RefObject<Element | null>, bottomMargin = "-10%") {
+  const [state, setState] = useState<"static" | "hidden" | "shown">("static");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.9) return;
+    setState("hidden");
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setState("shown");
+        observer.disconnect();
+      },
+      { rootMargin: `0px 0px ${bottomMargin} 0px` },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, bottomMargin]);
+  return state;
+}
+
 // Checked once per page load: support does not change while the page is open.
 let webglSupport: boolean | undefined;
 function detectWebGL(): boolean {

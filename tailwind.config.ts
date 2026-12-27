@@ -112,6 +112,8 @@ const config: Config = {
           from: { strokeDashoffset: "1" },
           to: { strokeDashoffset: "0" },
         },
+        "grow-x": { from: { transform: "scaleX(0)" } },
+        "grow-y": { from: { transform: "scaleY(0)" } },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",

@@ -3,8 +3,8 @@ import { getPosts } from "@/lib/posts";
 import { SITE_URL } from "@/lib/site";
 import type { MetadataRoute } from "next";
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = (await getPosts()).filter((post) => !post.draft);
+export default function sitemap(): MetadataRoute.Sitemap {
+  const posts = getPosts();
 
   const pages = routesData.routes
     .filter((route) => route.path !== "/blog" || posts.length > 0)

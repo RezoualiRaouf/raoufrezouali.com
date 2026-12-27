@@ -38,15 +38,16 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
 
-    --sh-identifier: #354150;
-    --sh-keyword: #f47067;
-    --sh-string: #00a99a;
-    --sh-class: #8d85ff;
-    --sh-property: #4e8fdf;
-    --sh-entity: #6eafad;
-    --sh-jsxliterals: #bf7db6;
-    --sh-sign: #8996a3;
-    --sh-comment: #a19595;
+    /* Code, on the near-black panel of .prose pre. */
+    --sh-identifier: #eceef3;
+    --sh-property: #eceef3;
+    --sh-jsxliterals: #eceef3;
+    --sh-keyword: hsl(var(--brand));
+    --sh-entity: hsl(var(--brand));
+    --sh-class: hsl(var(--highlight));
+    --sh-string: hsl(var(--highlight));
+    --sh-sign: #9298a8;
+    --sh-comment: #9298a8;
   }
 }
 
@@ -67,7 +68,7 @@
   html.custom-cursor * {
     cursor: none !important;
   }
-  html.custom-cursor :is(input, textarea, [contenteditable="true"]) {
+  html.custom-cursor :is(input:not([type="range"]), textarea, [contenteditable="true"]) {
     cursor: text !important;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -143,16 +144,18 @@
     color: hsl(var(--brand-strong));
   }
   .prose pre {
-    @apply overflow-x-auto rounded-lg bg-accent px-5 py-4 text-sm;
+    @apply overflow-x-auto rounded-2xl bg-foreground px-5 py-5 text-[13px] text-[#eceef3] sm:px-7 sm:py-6 sm:text-[15px];
   }
   .prose pre code {
-    @apply p-0 leading-[1.75];
+    @apply text-[length:inherit] leading-[1.75];
   }
-  .prose code {
-    @apply rounded-lg px-1 py-0.5;
+  .prose :not(pre) > code {
+    @apply rounded-md bg-muted px-1.5 py-0.5 font-medium;
   }
-  .prose code span {
-    @apply font-medium;
+  /* No written-out backticks around it. */
+  .prose code::before,
+  .prose code::after {
+    content: none;
   }
   .input-error {
     @apply ml-1 mt-2 text-sm text-rose-500;
@@ -179,19 +182,11 @@
     @apply rounded-r-lg border-l-4;
   }
 
-  .prose pre {
-    @apply rounded-xl border shadow-lg;
-  }
-
-  .prose code {
-    @apply rounded-md;
-  }
-
   .prose img {
-    @apply rounded-xl shadow-lg;
+    @apply rounded-2xl border;
   }
 
-  .prose table {
-    @apply border-separate border-spacing-0 overflow-hidden rounded-lg border;
+  .prose h2 {
+    @apply font-semibold tracking-[-0.03em];
   }
 }

@@ -3,9 +3,9 @@ import NavBar, { type NavLink } from "./NavBar";
 import routesData from "@/data/routes.json";
 import { getPosts } from "@/lib/posts";
 
-export default async function Header() {
-  // The blog link stays hidden until at least one post is published.
-  const hasPosts = (await getPosts()).some((post) => !post.draft);
+export default function Header() {
+  // The blog link stays hidden until there is a post.
+  const hasPosts = getPosts().length > 0;
 
   // Two sections of the home page, then the pages from routes.json. The
   // bar's own "Let's talk" button goes to the contact block on the home page.

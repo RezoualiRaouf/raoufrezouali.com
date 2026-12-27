@@ -1,0 +1,12 @@
+{
+  "posts": [
+    {
+      "slug": "tcp-nodelay-40ms",
+      "title": "One TCP setting made my web\u00a0server 48 times faster",
+      "accent": ["48", "times", "faster"],
+      "summary": "My C server held almost every answer back for 44 milliseconds, and opening it in a browser never showed it. This is the wait, packet by packet, and the setting that removed it.",
+      "publishedAt": "2026-12-27",
+      "tags": ["TCP", "Linux", "C"]
+    }
+  ]
+}

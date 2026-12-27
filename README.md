@@ -28,7 +28,13 @@ The text lives in JSON files, so most updates need no code:
 | Projects                      | `src/data/projects.json`  |
 | Skills and the scrolling tape | `src/data/skills.json`    |
 | Social links                  | `src/data/socials.json`   |
+| Blog posts                    | `src/data/posts.json`     |
 | Privacy policy                | `src/data/privacy.md`     |
+
+The text of a post is in `src/data/posts/<slug>.mdx`. That is Markdown, plus the
+figures listed at the end of `components` in `src/components/MDXContent.tsx`.
+The Blog link in the menu, the Writing section of the home page and the
+sitemap show up with the first post.
 
 `currentRole.company` in `home.json` has to match a `name` in `career.json`:
 that is how the hero finds the link to the company.

@@ -2,7 +2,6 @@ import ExperienceList from "@/components/ExperienceList";
 import HeroOrbit from "@/components/HeroOrbit";
 import Magnetic from "@/components/Magnetic";
 import Posts from "@/components/Posts";
-import PostsSkeleton from "@/components/PostsSkeleton";
 import ProjectList from "@/components/ProjectList";
 import Reveal from "@/components/Reveal";
 import RevealText from "@/components/RevealText";
@@ -22,7 +21,7 @@ import {
 import { SITE_NAME, homeJsonLd } from "@/lib/site";
 import { ArrowUpRight, Github, Linkedin, Mail, MapPin } from "lucide-react";
 import Link from "next/link";
-import { Fragment, Suspense } from "react";
+import { Fragment } from "react";
 
 import careerData from "@/data/career.json";
 import educationData from "@/data/education.json";
@@ -69,26 +68,12 @@ function Section({
   );
 }
 
-async function RecentPosts() {
-  const posts = (await getPosts())
-    .filter((post) => !post.draft)
-    .slice(0, LIMIT);
-
-  // Hide the whole section until there is at least one published post.
-  if (posts.length === 0) return null;
-
-  return (
-    <Section id="writing" title="Writing" cable="wrap">
-      <Posts posts={posts} />
-    </Section>
-  );
-}
-
 export default function Home() {
   const { position, company } = homeContent.introduction.currentRole;
   const career = careerSchema.parse(careerData).career;
   const education = educationSchema.parse(educationData).education;
   const projects = projectSchema.parse(projectsData).projects;
+  const posts = getPosts().slice(0, LIMIT);
   const { groups, marquee } = skillsSchema.parse(skillsData);
   const socials = socialSchema.parse(socialsData).socials;
   const linkedin = socials.find((social) => social.icon === "linkedin");
@@ -295,9 +280,14 @@ export default function Home() {
         )}
       </Section>
 
-      <Suspense fallback={<PostsSkeleton rows={LIMIT} />}>
-        <RecentPosts />
-      </Suspense>
+      {/* The whole section stays hidden until there is a post. */}
+      {posts.length > 0 && (
+        <Section id="writing" title="Writing" cable="wrap">
+          <Reveal>
+            <Posts posts={posts} />
+          </Reveal>
+        </Section>
+      )}
 
       {/* Contact: the brand colour comes back as a closing block */}
       <section

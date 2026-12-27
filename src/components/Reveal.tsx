@@ -1,7 +1,8 @@
 "use client";
 
+import { useEntrance } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 
 // Slides content up into place the first time it scrolls into view. Content
 // already on screen at load, and everything without JavaScript, stays visible.
@@ -15,25 +16,7 @@ export default function Reveal({
   delay?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<"static" | "hidden" | "shown">("static");
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (el.getBoundingClientRect().top < window.innerHeight * 0.9) return;
-    setState("hidden");
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        setState("shown");
-        observer.disconnect();
-      },
-      { rootMargin: "0px 0px -10% 0px" },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const state = useEntrance(ref);
 
   return (
     <div

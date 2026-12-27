@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from "react";
 
 type Mode = "default" | "link" | "label" | "text" | "hidden";
 
-const LINKS = "a, button, [role='button'], [role='tab'], label, summary, select";
-const TEXT_FIELDS = "input:not([type='checkbox']):not([type='radio']):not([type='submit']):not([type='button']), textarea, [contenteditable='true']";
+const LINKS = "a, button, [role='button'], [role='tab'], label, summary, select, input[type='range']";
+const TEXT_FIELDS = "input:not([type='checkbox']):not([type='radio']):not([type='submit']):not([type='button']):not([type='range']), textarea, [contenteditable='true']";
 const BRAND_SURFACE = ".bg-brand";
 
 /**
